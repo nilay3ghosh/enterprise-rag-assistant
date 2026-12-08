@@ -1,0 +1,34 @@
+
+.env
+.env.*
+!.env.example
+# Virtual environments
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Generated RAG data
+vectorstore/
+DATA/processed/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+# User-uploaded documents
+DATA/uploads/
+
+# Upload tracking information
+DATA/processed/upload_manifest.json
+DATA/processed/upload_manifest.tmp
