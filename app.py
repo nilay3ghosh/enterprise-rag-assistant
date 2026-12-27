@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 
 import streamlit as st
-from dotenv import load_dotenv
+
 
 
 # ============================================================
@@ -26,14 +26,18 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-
+try:
+    from dotenv import load_dotenv
+except ModuleNotFoundError:
+    def load_dotenv(*args, **kwargs):
+        return False
 # ============================================================
 # STEP 2: LOAD ENVIRONMENT VARIABLES
 # ============================================================
 
+# Load local environment variables
 PROJECT_ROOT = Path(__file__).resolve().parent
 
-# Load local .env file
 ENV_FILE = PROJECT_ROOT / ".env"
 
 load_dotenv(
@@ -41,29 +45,39 @@ load_dotenv(
     override=False
 )
 
-# First check local environment / .env
-groq_api_key = os.getenv("GROQ_API_KEY")
+# Load required settings from Streamlit Cloud
+cloud_settings = {
+    "GROQ_API_KEY": None,
+    "GROQ_MODEL": None,
+    "GROQ_TEMPERATURE": "0.1",
+    "GROQ_MAX_TOKENS": "2048",
+    "RETRIEVAL_TOP_K": "5",
+    "RETRIEVAL_CANDIDATE_K": "20",
+}
 
-# If not available, check Streamlit Cloud secrets
-if not groq_api_key:
-    try:
-        groq_api_key = st.secrets.get("GROQ_API_KEY")
-    except Exception:
-        groq_api_key = None
+for setting, default in cloud_settings.items():
 
-# Make API key accessible to Generator
-if groq_api_key:
-    os.environ["GROQ_API_KEY"] = groq_api_key
+    if not os.getenv(setting):
 
-else:
-    st.error(
-        "Groq API key not found.\n\n"
-        "For local execution, configure GROQ_API_KEY "
-        "inside your .env file.\n\n"
-        "For Streamlit Cloud, configure it in App Settings → Secrets."
-    )
+        try:
+            value = st.secrets.get(setting)
+        except Exception:
+            value = None
+
+        if value is not None:
+            os.environ[setting] = str(value)
+
+        elif default is not None:
+            os.environ[setting] = default
+
+# Validate essential settings
+if not os.getenv("GROQ_API_KEY"):
+    st.error("GROQ_API_KEY is missing.")
     st.stop()
 
+if not os.getenv("GROQ_MODEL"):
+    st.error("GROQ_MODEL is missing.")
+    st.stop()
 
 # ============================================================
 # STEP 3: IMPORT PROJECT MODULES
